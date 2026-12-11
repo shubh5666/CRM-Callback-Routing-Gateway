@@ -1,0 +1,205 @@
+(node:20792) [UNDICI-EHPA] Warning: EnvHttpProxyAgent is experimental, expect them to change at any time.
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+=== Original callback and replay ===
+SQLite file: data\demo\replay-ENvAXb\gateway.sqlite
+(node:20792) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:3988) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"at":"2026-12-11T02:44:29.317Z","action":"tools/list","transport":"stdio","server":{"name":"local-zoho-recruit","version":"1.0.0"},"tools":["get_candidate","update_candidate"]}
+{"at":"2026-12-11T02:44:29.680Z","action":"tools/call","name":"get_candidate","arguments":{"candidate_id":"candidate_001"},"isError":false}
+{"at":"2026-12-11T02:44:29.788Z","action":"tools/call","name":"update_candidate","arguments":{"event_id":"evt_vomyra_001","candidate_id":"candidate_001","call_id":"mock_call_evt_vomyra_001"},"isError":false}
+{"at":"2026-12-11T02:44:29.794Z","action":"webhook","delivery":1,"status":201,"simulated":true,"event_id":"evt_vomyra_001","candidate_id":"candidate_001","call_id":"mock_call_evt_vomyra_001","outcome":"completed"}
+First delivery
+{
+  "status": 201,
+  "body": {
+    "simulated": true,
+    "event_id": "evt_vomyra_001",
+    "candidate_id": "candidate_001",
+    "call_id": "mock_call_evt_vomyra_001",
+    "outcome": "completed"
+  }
+}
+{"at":"2026-12-11T02:44:29.835Z","action":"tools/call","name":"get_candidate","arguments":{"candidate_id":"candidate_001"},"isError":false}
+Candidate returned by get_candidate over MCP
+{
+  "simulated": true,
+  "candidate": {
+    "candidate_id": "candidate_001",
+    "first_name": "Alex",
+    "last_name": "Morgan",
+    "email": "alex.morgan@example.test",
+    "phone": "+12025550142",
+    "last_event_id": "evt_vomyra_001",
+    "last_call_id": "mock_call_evt_vomyra_001",
+    "call_status": "initiated",
+    "routed_at": "2026-12-11T02:44:29.768Z",
+    "routing_result": "routed"
+  }
+}
+{"at":"2026-12-11T02:44:29.873Z","action":"webhook","delivery":2,"status":200,"simulated":true,"event_id":"evt_vomyra_001","candidate_id":"candidate_001","call_id":"mock_call_evt_vomyra_001","outcome":"duplicate"}
+Replay of the same JSON
+{
+  "status": 200,
+  "body": {
+    "simulated": true,
+    "event_id": "evt_vomyra_001",
+    "candidate_id": "candidate_001",
+    "call_id": "mock_call_evt_vomyra_001",
+    "outcome": "duplicate"
+  }
+}
+MCP server audit
+[
+  {
+    "tool": "get_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": null,
+    "outcome": "ok",
+    "detail": "read"
+  },
+  {
+    "tool": "update_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": "evt_vomyra_001",
+    "outcome": "ok",
+    "detail": "written"
+  },
+  {
+    "tool": "get_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": null,
+    "outcome": "ok",
+    "detail": "read"
+  }
+]
+Final SQLite counters
+{
+  "webhook_deliveries": 2,
+  "unique_events": 1,
+  "simulated_calls": 1,
+  "mcp_tool_invocations": 3,
+  "mcp_update_attempts": 1,
+  "successful_crm_writes": 1,
+  "duplicate_events": 1,
+  "failed_processing_attempts": 0,
+  "rejected_inputs": 0
+}
+
+=== CRM failure and recovery ===
+SQLite file: data\demo\recovery-q0S83D\gateway.sqlite
+(node:23060) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+{"at":"2026-12-11T02:44:31.752Z","action":"tools/list","transport":"stdio","server":{"name":"local-zoho-recruit","version":"1.0.0"},"tools":["get_candidate","update_candidate"]}
+{"at":"2026-12-11T02:44:31.863Z","action":"tools/call","name":"get_candidate","arguments":{"candidate_id":"candidate_001"},"isError":false}
+{"tool":"update_candidate","code":"crm_storage_failure","message":"fixture CRM temporarily unavailable"}
+{"at":"2026-12-11T02:44:31.906Z","action":"tools/call","name":"update_candidate","arguments":{"event_id":"evt_recovery_001","candidate_id":"candidate_001","call_id":"mock_call_evt_recovery_001"},"isError":true}
+{"at":"2026-12-11T02:44:31.915Z","action":"request_error","delivery":1,"status":503,"simulated":true,"error":"crm_storage_failure","event_id":"evt_recovery_001","call_id":"mock_call_evt_recovery_001"}
+First delivery with CRM writes blocked
+{
+  "status": 503,
+  "body": {
+    "simulated": true,
+    "error": "crm_storage_failure",
+    "event_id": "evt_recovery_001",
+    "call_id": "mock_call_evt_recovery_001"
+  }
+}
+State at failure
+{
+  "webhook_deliveries": 1,
+  "unique_events": 1,
+  "simulated_calls": 1,
+  "mcp_tool_invocations": 2,
+  "mcp_update_attempts": 1,
+  "successful_crm_writes": 0,
+  "duplicate_events": 0,
+  "failed_processing_attempts": 1,
+  "rejected_inputs": 0
+}
+{"at":"2026-12-11T02:44:32.003Z","action":"tools/call","name":"update_candidate","arguments":{"event_id":"evt_recovery_001","candidate_id":"candidate_001","call_id":"mock_call_evt_recovery_001"},"isError":false}
+{"at":"2026-12-11T02:44:32.011Z","action":"webhook","delivery":2,"status":201,"simulated":true,"event_id":"evt_recovery_001","candidate_id":"candidate_001","call_id":"mock_call_evt_recovery_001","outcome":"completed"}
+Retry after CRM recovery
+{
+  "status": 201,
+  "body": {
+    "simulated": true,
+    "event_id": "evt_recovery_001",
+    "candidate_id": "candidate_001",
+    "call_id": "mock_call_evt_recovery_001",
+    "outcome": "completed"
+  }
+}
+{"at":"2026-12-11T02:44:32.069Z","action":"tools/call","name":"get_candidate","arguments":{"candidate_id":"candidate_001"},"isError":false}
+Candidate returned by get_candidate over MCP
+{
+  "simulated": true,
+  "candidate": {
+    "candidate_id": "candidate_001",
+    "first_name": "Alex",
+    "last_name": "Morgan",
+    "email": "alex.morgan@example.test",
+    "phone": "+12025550142",
+    "last_event_id": "evt_recovery_001",
+    "last_call_id": "mock_call_evt_recovery_001",
+    "call_status": "initiated",
+    "routed_at": "2026-12-11T02:44:31.987Z",
+    "routing_result": "routed"
+  }
+}
+{"at":"2026-12-11T02:44:32.119Z","action":"webhook","delivery":3,"status":200,"simulated":true,"event_id":"evt_recovery_001","candidate_id":"candidate_001","call_id":"mock_call_evt_recovery_001","outcome":"duplicate"}
+Replay of the same JSON
+{
+  "status": 200,
+  "body": {
+    "simulated": true,
+    "event_id": "evt_recovery_001",
+    "candidate_id": "candidate_001",
+    "call_id": "mock_call_evt_recovery_001",
+    "outcome": "duplicate"
+  }
+}
+MCP server audit
+[
+  {
+    "tool": "get_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": null,
+    "outcome": "ok",
+    "detail": "read"
+  },
+  {
+    "tool": "update_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": "evt_recovery_001",
+    "outcome": "error",
+    "detail": "crm_storage_failure"
+  },
+  {
+    "tool": "update_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": "evt_recovery_001",
+    "outcome": "ok",
+    "detail": "written"
+  },
+  {
+    "tool": "get_candidate",
+    "candidate_id": "candidate_001",
+    "event_id": null,
+    "outcome": "ok",
+    "detail": "read"
+  }
+]
+Final SQLite counters
+{
+  "webhook_deliveries": 3,
+  "unique_events": 1,
+  "simulated_calls": 1,
+  "mcp_tool_invocations": 4,
+  "mcp_update_attempts": 2,
+  "successful_crm_writes": 1,
+  "duplicate_events": 1,
+  "failed_processing_attempts": 1,
+  "rejected_inputs": 0
+}
